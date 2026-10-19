@@ -26,7 +26,6 @@ yarn-debug.log*
 yarn-error.log*
 
 # local env files
-.env
 .env*.local
 
 # lock file (only use pnpm-lock.yaml)
@@ -39,3 +38,4 @@ yarn.lockfile
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+config.bat
