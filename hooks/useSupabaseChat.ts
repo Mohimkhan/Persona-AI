@@ -370,6 +370,19 @@ export function useSupabaseChat(initialPersona: PersonaType = "tech_bro") {
     async (personaToCreate?: PersonaType) => {
       const chosenPersona = personaToCreate || activePersona;
 
+      if (!user) {
+        setActiveChatId(null);
+        setActivePersona(chosenPersona);
+        setMessages([
+          {
+            id: `greeting-${chosenPersona}`,
+            role: "assistant",
+            content: PERSONAS[chosenPersona].greeting,
+          },
+        ]);
+        return;
+      }
+
       try {
         const res = await createChatAction(chosenPersona, "New Conversation");
         if (res.success && res.chat) {
@@ -383,13 +396,15 @@ export function useSupabaseChat(initialPersona: PersonaType = "tech_bro") {
               content: PERSONAS[chosenPersona].greeting,
             },
           ]);
+        } else {
+          throw new Error(res.error || "Failed to create new chat");
         }
       } catch (err) {
         console.error("Error creating new chat:", err);
         showToast({ message: "Failed to create new chat", type: "error" });
       }
     },
-    [activePersona],
+    [activePersona, user],
   );
 
   // Delete a chat session via Server Action

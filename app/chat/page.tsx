@@ -305,11 +305,11 @@ function ChatComponent() {
           }
           handleSelectChat(chatId);
         }}
-        onCreateNewChat={(persona) => {
+        onCreateNewChat={async (persona) => {
           const p = persona || activePersona;
           prevSearchPersonaRef.current = p;
           router.replace(`/chat?persona=${p}`, { scroll: false });
-          handleCreateNewChat(p);
+          await handleCreateNewChat(p);
         }}
         onDeleteChat={handleDeleteChat}
         onRenameChat={handleRenameChat}

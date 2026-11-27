@@ -15,12 +15,14 @@ import {
   FiLogIn,
   FiLogOut,
   FiUser,
+  FiLoader,
 } from "react-icons/fi";
 import { RiRobot2Line, RiSparklingLine, RiMessage3Line } from "react-icons/ri";
 import { User } from "@supabase/supabase-js";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { createClient } from "@/lib/utils/supabase/client";
+import { toast } from "react-toastify";
 
 interface ChatSidebarProps {
   chats: Chat[];
@@ -30,7 +32,7 @@ interface ChatSidebarProps {
   isOpen: boolean;
   onClose: () => void;
   onSelectChat: (chatId: string) => void;
-  onCreateNewChat: (persona?: PersonaType) => void;
+  onCreateNewChat: (persona?: PersonaType) => Promise<void> | void;
   onDeleteChat: (chatId: string) => void;
   onRenameChat?: (chatId: string, newTitle: string) => void;
   onSessionChange?: () => void;
@@ -51,10 +53,13 @@ export function ChatSidebar({
   onSessionChange,
   onLogout,
 }: ChatSidebarProps) {
-  const [filterPersona, setFilterPersona] = useState<"all" | PersonaType>("all");
+  const [filterPersona, setFilterPersona] = useState<"all" | PersonaType>(
+    "all",
+  );
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [editingChatId, setEditingChatId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
+  const [newChatLoading, setNewChatLoading] = useState(false);
 
   // Dialog states for delete chat & logout confirmation
   const [chatToDelete, setChatToDelete] = useState<Chat | null>(null);
@@ -83,7 +88,10 @@ export function ChatSidebar({
       if (diffHours < 24) return `${diffHours}h ago`;
       if (diffDays === 1) return "Yesterday";
       if (diffDays < 7) return `${diffDays}d ago`;
-      return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+      return date.toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+      });
     } catch {
       return "";
     }
@@ -183,7 +191,9 @@ export function ChatSidebar({
               <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
                 <RiMessage3Line className="w-4 h-4" />
               </div>
-              <h2 className="font-semibold text-sm tracking-tight">Conversations</h2>
+              <h2 className="font-semibold text-sm tracking-tight">
+                Conversations
+              </h2>
             </div>
             <Button
               variant="ghost"
@@ -197,14 +207,26 @@ export function ChatSidebar({
 
           {/* New Chat Button */}
           <Button
-            onClick={() => {
-              onCreateNewChat(activePersona);
+            onClick={async () => {
+              if (newChatLoading) return;
+              setNewChatLoading(true);
+              try {
+                await onCreateNewChat(activePersona);
+              } catch (error) {
+                toast.error("Failed to create new chat");
+              } finally {
+                setNewChatLoading(false);
+              }
               if (window.innerWidth < 768) onClose();
             }}
+            disabled={newChatLoading}
             className="w-full justify-center gap-2 font-medium h-9 text-xs sm:text-sm"
           >
             <FiPlus className="h-4 w-4" />
             <span>New Chat</span>
+            {newChatLoading && (
+              <FiLoader className="h-3.5 w-3.5 animate-spin ml-0.5" />
+            )}
           </Button>
 
           {/* Persona Filter Tabs */}
