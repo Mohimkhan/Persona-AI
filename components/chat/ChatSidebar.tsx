@@ -23,6 +23,7 @@ import { AuthModal } from "@/components/auth/AuthModal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { createClient } from "@/lib/utils/supabase/client";
 import { toast } from "react-toastify";
+import Image from "next/image";
 
 interface ChatSidebarProps {
   chats: Chat[];
@@ -185,7 +186,7 @@ export function ChatSidebar({
         }`}
       >
         {/* Sidebar Header */}
-        <div className="p-4 border-b border-border space-y-3">
+        <div className="p-4 border-b border-border space-y-[30px]">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
@@ -205,6 +206,7 @@ export function ChatSidebar({
             </Button>
           </div>
 
+          <div className="space-y-3">
           {/* New Chat Button */}
           <Button
             onClick={async () => {
@@ -220,7 +222,7 @@ export function ChatSidebar({
               if (window.innerWidth < 768) onClose();
             }}
             disabled={newChatLoading}
-            className="w-full justify-center gap-2 font-medium h-9 text-xs sm:text-sm"
+            className="relative before:content-[''] before:absolute before:-left-10 before:-top-[6px] before:w-[343px] before:bg-[rgb(39,39,42)] before:h-[1px] w-full justify-center gap-2 font-medium h-9 text-xs sm:text-sm"
           >
             <FiPlus className="h-4 w-4" />
             <span>New Chat</span>
@@ -262,6 +264,8 @@ export function ChatSidebar({
               Angry GF
             </button>
           </div>
+          </div>
+
         </div>
 
         {/* Chat List */}
@@ -374,13 +378,25 @@ export function ChatSidebar({
         </div>
 
         {/* Sidebar Footer */}
-        <div className="p-3 border-t border-border bg-card/50 space-y-2">
+        <div className="p-[14.4px] border-t border-border bg-card/50 space-y-2">
           <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-muted/40">
             <div className="flex items-center gap-2.5 min-w-0">
-              <Avatar className="w-7 h-7 shrink-0">
+              <Avatar className="overflow-visible w-7 h-7 shrink-0">
                 <AvatarFallback className="bg-primary/10 text-primary text-xs">
                   {isGuest ? (
                     <RiRobot2Line className="w-3.5 h-3.5" />
+                  ) : user?.user_metadata?.avatar_url ? (
+                    <div>
+                      <Image
+                        quality={100}
+                        fetchPriority="high"
+                        width={40}
+                        height={40}
+                        src={user.user_metadata.avatar_url}
+                        alt="user"
+                        className="rounded-full border-none outline outline-1 outline-offset-2 outline-[#625d5d] object-cover"
+                      />
+                    </div>
                   ) : (
                     <FiUser className="w-3.5 h-3.5" />
                   )}
