@@ -10,6 +10,9 @@ const nextConfig = {
       {
         hostname: "img.youtube.com",
       },
+      {
+        hostname: "lh3.googleusercontent.com",
+      },
     ],
   },
 };

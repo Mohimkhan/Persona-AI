@@ -18,7 +18,6 @@ import {
   FiTrash2,
 } from "react-icons/fi";
 import { RiRobot2Line } from "react-icons/ri";
-import { type YouTubeVideo } from "../actions/yt";
 import Image from "next/image";
 import ReactMarkdown from "react-markdown";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
@@ -29,10 +28,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { GuestPromptModal } from "@/components/auth/GuestPromptModal";
 import { SendFailedModal } from "@/components/auth/SendFailedModal";
 import { AuthModal } from "@/components/auth/AuthModal";
-import {
-  checkGuestEligibilityAction,
-  createGuestAccountAction,
-} from "@/app/actions/chat";
+import { checkGuestEligibilityAction } from "@/app/actions/chat";
 import { getDeviceFingerprint } from "@/lib/utils/fingerprint";
 import { showToast } from "@/lib/utils/toast";
 import {
@@ -464,18 +460,24 @@ function ChatComponent() {
                     m.role === "user" ? "flex-row-reverse" : "flex-row"
                   }`}
                 >
-                  <Avatar className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 border border-border/40">
+                  <Avatar className="overflow-visible rounded-full w-8 h-8 sm:w-10 sm:h-10 shrink-0 border border-border/40">
                     {m.role === "assistant" ? (
                       <>
                         <AvatarImage
                           src={personaDetails.image}
                           alt={personaDetails.name}
-                          className="object-cover"
+                          className="object-cover rounded-full"
                         />
                         <AvatarFallback>
                           <RiRobot2Line className="h-5 w-5" />
                         </AvatarFallback>
                       </>
+                    ) : user?.user_metadata?.avatar_url ? (          
+                      <AvatarImage
+                        src={user?.user_metadata?.avatar_url}
+                        alt={user?.user_metadata?.name || "User"}
+                        className="rounded-full border-none outline outline-1 outline-offset-2 outline-[#625d5d] object-cover"
+                      ></AvatarImage>
                     ) : (
                       <AvatarFallback className="bg-primary text-primary-foreground">
                         <FiUser className="h-5 w-5" />
