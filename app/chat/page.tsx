@@ -1,7 +1,14 @@
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
-import { ReactNode, useEffect, useRef, useState, Suspense } from "react";
+import {
+  ReactNode,
+  useEffect,
+  useRef,
+  useState,
+  Suspense,
+  useEffectEvent,
+} from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -127,6 +134,13 @@ function ChatComponent() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const mainScrollRef = useRef<HTMLElement>(null);
   const personaDetails = PERSONAS[activePersona] || PERSONAS.tech_bro;
+  const userAvatarUrl =
+    !user?.is_anonymous
+      ? user?.user_metadata?.avatar_url ||
+        user?.user_metadata?.picture ||
+        (user?.identities?.[0]?.identity_data?.avatar_url as string | undefined) ||
+        (user?.identities?.[0]?.identity_data?.picture as string | undefined)
+      : undefined;
 
   // Sync active persona ONLY when URL search param actually changes externally (e.g. browser back/forward)
   useEffect(() => {
@@ -472,16 +486,20 @@ function ChatComponent() {
                           <RiRobot2Line className="h-5 w-5" />
                         </AvatarFallback>
                       </>
-                    ) : user?.user_metadata?.avatar_url ? (          
-                      <AvatarImage
-                        src={user?.user_metadata?.avatar_url}
-                        alt={user?.user_metadata?.name || "User"}
-                        className="rounded-full border-none outline outline-1 outline-offset-2 outline-[#625d5d] object-cover"
-                      ></AvatarImage>
                     ) : (
-                      <AvatarFallback className="bg-primary text-primary-foreground">
-                        <FiUser className="h-5 w-5" />
-                      </AvatarFallback>
+                      <>
+                        {userAvatarUrl && (
+                          <AvatarImage
+                            src={userAvatarUrl}
+                            alt={user?.user_metadata?.name || "User"}
+                            referrerPolicy="no-referrer"
+                            className="rounded-full border-none outline outline-1 outline-offset-2 outline-[#625d5d] object-cover"
+                          />
+                        )}
+                        <AvatarFallback className="bg-primary text-primary-foreground">
+                          <FiUser className="h-5 w-5" />
+                        </AvatarFallback>
+                      </>
                     )}
                   </Avatar>
 

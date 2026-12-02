@@ -23,7 +23,6 @@ import { AuthModal } from "@/components/auth/AuthModal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { createClient } from "@/lib/utils/supabase/client";
 import { toast } from "react-toastify";
-import Image from "next/image";
 
 interface ChatSidebarProps {
   chats: Chat[];
@@ -68,6 +67,12 @@ export function ChatSidebar({
 
   const supabase = createClient();
   const isGuest = user?.is_anonymous ?? true;
+  const userAvatarUrl = !isGuest
+    ? user?.user_metadata?.avatar_url ||
+      user?.user_metadata?.picture ||
+      (user?.identities?.[0]?.identity_data?.avatar_url as string | undefined) ||
+      (user?.identities?.[0]?.identity_data?.picture as string | undefined)
+    : undefined;
 
   const filteredChats = chats.filter((c) => {
     if (filterPersona === "all") return true;
@@ -382,21 +387,17 @@ export function ChatSidebar({
           <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-muted/40">
             <div className="flex items-center gap-2.5 min-w-0">
               <Avatar className="overflow-visible w-7 h-7 shrink-0">
+                {userAvatarUrl && (
+                  <AvatarImage
+                    src={userAvatarUrl}
+                    alt={user?.user_metadata?.full_name || "User"}
+                    referrerPolicy="no-referrer"
+                    className="rounded-full border-none outline outline-1 outline-offset-2 outline-[#625d5d] object-cover"
+                  />
+                )}
                 <AvatarFallback className="bg-primary/10 text-primary text-xs">
                   {isGuest ? (
                     <RiRobot2Line className="w-3.5 h-3.5" />
-                  ) : user?.user_metadata?.avatar_url ? (
-                    <div>
-                      <Image
-                        quality={100}
-                        fetchPriority="high"
-                        width={40}
-                        height={40}
-                        src={user.user_metadata.avatar_url}
-                        alt="user"
-                        className="rounded-full border-none outline outline-1 outline-offset-2 outline-[#625d5d] object-cover"
-                      />
-                    </div>
                   ) : (
                     <FiUser className="w-3.5 h-3.5" />
                   )}
