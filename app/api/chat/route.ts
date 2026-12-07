@@ -1,4 +1,7 @@
-import { getYoutubeVideos as getYoutubeLatestVideos } from "@/app/actions/yt";
+import {
+  getYoutubeVideos as getYoutubeLatestVideos,
+  type YouTubeVideo,
+} from "@/app/actions/yt";
 import { GoogleGenAI, Type, FunctionDeclaration } from "@google/genai";
 import { z } from "zod";
 
@@ -243,6 +246,8 @@ export async function POST(req: Request) {
     // );
     // If Gemini wants to call a tool:
 
+    let fetchedVideos: YouTubeVideo[] = [];
+
     if (functionCalls && functionCalls.length > 0) {
       // console.log("Found Func Calls", functionCalls.length);
 
@@ -265,6 +270,7 @@ export async function POST(req: Request) {
           case "getYoutubeVideos":
             {
               const result = await getYoutubeLatestVideos(args);
+              fetchedVideos.push(...result);
 
               // Aggregate tool execution result
               toolResponseParts.push({
@@ -328,7 +334,17 @@ export async function POST(req: Request) {
     // );
 
     if (finalResponse.success) {
-      return Response.json({ ...finalResponse.data });
+      // Always use the real tool-fetched videos so the LLM cannot hallucinate URLs or thumbnails
+      const requestedCount = finalResponse.data.data?.length;
+      const count =
+        requestedCount && requestedCount > 0 ? Math.min(requestedCount, 8) : 4;
+      const verifiedVideos =
+        fetchedVideos.length > 0 ? fetchedVideos.slice(0, count) : [];
+
+      return Response.json({
+        text: finalResponse.data.text,
+        data: verifiedVideos,
+      });
     }
 
     return Response.json(
