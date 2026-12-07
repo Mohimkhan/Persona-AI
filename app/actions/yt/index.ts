@@ -10,45 +10,113 @@ export interface YouTubeVideo {
   videoId: string;
 }
 
+interface YouTubeApiSearchItem {
+  id?: {
+    videoId?: string;           
+  };
+  snippet?: {
+    title?: string;
+    description?: string;
+    thumbnails?: {
+      high?: { url?: string };
+      medium?: { url?: string };
+      default?: { url?: string };
+    };
+  };
+}
+
+interface YouTubeApiSearchResponse {
+  items?: YouTubeApiSearchItem[];
+  error?: {
+    message?: string;
+  };
+}
+
+function decodeHtmlEntities(text: string): string {
+  return text
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">");
+}
+
 export async function findYouTubeVideos(
   keyword: string,
+  maxResults: number = 8,
 ): Promise<YouTubeVideo[]> {
   try {
+    const apiKey = process.env.YOUTUBE_API_KEY;
+    if (!apiKey) {
+      console.error(
+        "Missing YOUTUBE_API_KEY environment variable. Skipping YouTube search.",
+      );
+      return [];
+    }
+
     console.log(`Searching YouTube for: "${keyword}"...`);
-    const { search } = await import("youtube-search-without-api-key");
 
-    // Fetch the raw search array from public web results
-    const results = await search(keyword);
+    const params = new URLSearchParams({
+      part: "snippet",
+      q: keyword,
+      type: "video",
+      maxResults: String(maxResults),
+      key: apiKey,
+    });
 
-    if (!results || results.length === 0) {
+    const response = await fetch(
+      `https://www.googleapis.com/youtube/v3/search?${params.toString()}`,
+      { cache: "no-store" },
+    );
+
+    const data = (await response.json()) as YouTubeApiSearchResponse;
+
+    if (!response.ok) {
+      console.error(
+        "YouTube Data API error:",
+        data?.error?.message || response.statusText,
+      );
+      return [];
+    }
+
+    const items = data.items || [];
+    if (items.length === 0) {
       console.log("No videos found for this search string.");
       return [];
     }
 
-    // Map through the array to build a clean, consistent data schema
-    const formattedVideos = results.map((video): YouTubeVideo => {
-      const videoId = (
-        video.id instanceof Object ? video.id?.videoId : video.id
-      ) as string;
+    const formattedVideos = items
+      .filter((item) => Boolean(item.id?.videoId))
+      .map((item): YouTubeVideo => {
+        const videoId = item.id!.videoId!;
+        const rawTitle = item.snippet?.title || "Untitled Video";
+        const rawDescription =
+          item.snippet?.description || "No description provided";
 
-      return {
-        id: video.id as string | { videoId?: string },
-        title: video.title as string,
-        description: "No description provided",
-        // Max resolution thumbnail direct layout from YouTube's static CDN
-        thumbnail: `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`,
-        fallbackThumbnail:
-          video.snippet?.thumbnails?.high?.url ||
-          `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
-        referenceLink: `https://www.youtube.com/watch?v=${videoId}`,
-        videoId: videoId,
-      };
-    });
+        const highThumb =
+          item.snippet?.thumbnails?.high?.url ||
+          `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
+        const fallbackThumb =
+          item.snippet?.thumbnails?.medium?.url ||
+          item.snippet?.thumbnails?.default?.url ||
+          `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`;
+
+        return {
+          id: { videoId },
+          title: decodeHtmlEntities(rawTitle),
+          description: decodeHtmlEntities(rawDescription),
+          thumbnail: highThumb,
+          fallbackThumbnail: fallbackThumb,
+          referenceLink: `https://www.youtube.com/watch?v=${videoId}`,
+          videoId,
+        };
+      });
 
     return formattedVideos;
   } catch (error) {
     if (error instanceof Error) {
-      console.error("Search failed completely:", error?.message);
+      console.error("Search failed completely:", error.message);
     }
     return [];
   }

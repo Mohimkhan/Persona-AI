@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
   Suspense,
-  useEffectEvent,
 } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -127,7 +126,6 @@ function ChatComponent() {
     handleSendMessage,
     handleSendFirstGuestMessage,
     handleLogout,
-    setActivePersona,
     refreshSession,
   } = useSupabaseChat(initialPersona);
 
