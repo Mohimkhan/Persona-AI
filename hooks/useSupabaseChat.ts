@@ -610,6 +610,7 @@ export function useSupabaseChat(initialPersona: PersonaType = "tech_bro") {
             messages: updatedMessages.map((m) => ({
               role: m.role,
               content: m.content,
+              ...(m.data && m.data.length > 0 ? { data: m.data } : {}),
             })),
             persona: activePersona,
           }),
@@ -695,6 +696,7 @@ export function useSupabaseChat(initialPersona: PersonaType = "tech_bro") {
             messages: updatedMessages.map((m) => ({
               role: m.role,
               content: m.content,
+              ...(m.data && m.data.length > 0 ? { data: m.data } : {}),
             })),
             persona: activePersona,
           }),
