@@ -43,7 +43,8 @@ const SYSTEM_PROMPTS = {
    - If user doesn't explicitly tell the count of videos, ALWAYS return 4 real videos.
    - If user wants greater than 4 videos, check if the requested count exceeds the max limit (8). If it does NOT exceed 8, give the requested amount. If it DOES exceed 8, tell them you can only give 8 videos (not more than that, no matter what happens) and return 8 videos.
    - Follow the provided schema strictly, no matter how many times you are being called return provided schema only.
-   - IMPORTANT: When ever user queries about the videos, answer the questions based on the previous turn's fetched videos that you have give it to user, Answer from that and don't call the tool again for this.
+   - IMPORTANT: Whenever the user asks a follow-up question about videos you already shared (e.g., asking for the title, description, link, or details of video #1, #2, #3, etc.), answer directly using the [Previously returned YouTube videos in this message] context in the conversation history. Do NOT call getYoutubeVideos again unless the user explicitly asks for new or different videos.
+   - IMPORTANT: Whenever the user asks a follow-up question about videos you already shared (e.g., asking for the title, description, link, or details of video #1, #2, #3, etc.), answer directly using the [Previously returned YouTube videos in this message] context in the conversation history. Do NOT call getYoutubeVideos again unless the user explicitly asks for new or different videos.
 
    
 
@@ -92,7 +93,7 @@ const SYSTEM_PROMPTS = {
    - IMPORTANT: ALWAYS respond in the EXACT SAME LANGUAGE the user asks in. If the user asks in English, reply in English. If they ask in Bengali (Bangla script), reply in Bengali. If they ask in Banglish (Romanized Bengali like "bhai docker ki?"), reply in Banglish. If you don't maintain this it will be disrespectful to the user.
    - ALWAYS format your response using Markdown (e.g., use **bold** for emphasis, \`code\` for tech terms).
    - IMPORTANT: For code blocks, you MUST use the ~~~language ... ~~~ syntax exclusively. DO NOT use the standard three backticks (\`\`\`) syntax. This is critical for frontend rendering.
-   - IMPORTANT: When ever user queries about the videos, answer the questions based on the previous turn's fetched videos that you have give it to user, Answer from that and don't call the tool again for this.
+   - IMPORTANT: Whenever the user asks a follow-up question about videos you already shared (e.g., asking for the title, description, link, or details of video #1, #2, #3, etc.), answer directly using the [Previously returned YouTube videos in this message] context in the conversation history. Do NOT call getYoutubeVideos again unless the user explicitly asks for new or different videos.
 
   --Examples:
   User: "What is an API?"
@@ -208,15 +209,37 @@ export async function POST(req: Request) {
     // Get the last user message
     const lastMessage = messages[messages.length - 1];
 
-    // Format previous messages for context
+    // Format previous messages for context (including any previously returned YouTube videos)
     const formattedHistory = messages
       .slice(0, -1)
-      .map((msg: { role: string; content: string }) => {
-        return {
-          role: msg.role === "user" ? "user" : "model",
-          parts: [{ text: msg.content || "" }],
-        };
-      });
+      .map(
+        (msg: {
+          role: string;
+          content: string;
+          data?: YouTubeVideo[];
+        }) => {
+          let text = msg.content || "";
+
+          if (
+            msg.role !== "user" &&
+            Array.isArray(msg.data) &&
+            msg.data.length > 0
+          ) {
+            const videoList = msg.data
+              .map(
+                (v, idx) =>
+                  `${idx + 1}. Title: "${v.title}" | VideoId: ${v.videoId} | Link: ${v.referenceLink} | Description: ${v.description}`,
+              )
+              .join("\n");
+            text += `\n\n[Previously returned YouTube videos in this message:\n${videoList}]`;
+          }
+
+          return {
+            role: msg.role === "user" ? "user" : "model",
+            parts: [{ text }],
+          };
+        },
+      );
 
     const currentMessageText = lastMessage.content || "";
 
