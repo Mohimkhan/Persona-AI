@@ -288,9 +288,9 @@ export async function POST(req: Request) {
         }
       }
 
-      // Append all tool execution results as a single tool turn
+      // Append all tool execution results as a user turn (Gemini only supports 'user' and 'model' roles)
       contents.push({
-        role: "tool",
+        role: "user",
         parts: toolResponseParts,
       });
     } else {
@@ -320,12 +320,12 @@ export async function POST(req: Request) {
       throw new Error("Empty response from AI during JSON generation");
     }
 
-    // console.log("Final Result ", JSON.stringify(finalJsonResponse));
+    console.log("[Final Result] ", JSON.stringify(finalJsonResponse));
 
     const parsedJson = JSON.parse(finalJsonResponse.text);
     const finalResponse = chatSchema.safeParse(parsedJson);
 
-    // console.log("[contents]: ", JSON.stringify(contents, null, 2));
+    console.log("[contents]: ", JSON.stringify(contents, null, 2));
 
     // console.log(
     //   "Final Result 2nd ",
@@ -341,6 +341,11 @@ export async function POST(req: Request) {
       const verifiedVideos =
         fetchedVideos.length > 0 ? fetchedVideos.slice(0, count) : [];
 
+      console.log(
+        "[verifiedVideos]: ",
+        JSON.stringify(verifiedVideos, null, 2),
+      );
+
       return Response.json({
         text: finalResponse.data.text,
         data: verifiedVideos,
@@ -354,7 +359,11 @@ export async function POST(req: Request) {
   } catch (error: unknown) {
     console.error("Chat API Error:", error);
 
-    const err = error as Error & { status?: number; code?: number; error?: { code?: number } };
+    const err = error as Error & {
+      status?: number;
+      code?: number;
+      error?: { code?: number };
+    };
     let errorCode = err?.status || err?.code || err?.error?.code || 500;
     let errorMessage = err?.message || "Internal Server Error";
 
