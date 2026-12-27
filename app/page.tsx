@@ -14,6 +14,7 @@ import {
 import Footer from "@/components/common/Footer";
 import Header from "@/components/common/Header";
 import { Button } from "@/components/ui/button";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 export default function Home() {
   return (
@@ -116,6 +117,7 @@ export default function Home() {
           </div>
         </main>
       </div>
+      <SpeedInsights />
       <Footer />
     </>
   );
